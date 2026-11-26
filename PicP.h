@@ -317,8 +317,13 @@ void confKeyPadVP(t_VirtualPort *port);
 
 #ifdef Sequancial_module
 
-typedef octet t_Step;
-#define maxSeqStep 16
+typedef struct {
+    int duree_note_active;
+    int duree_note_residuelle;
+    int PR2;
+} t_Step;
+
+#define maxSeqStep 32
 typedef struct {
     octet pos;
     octet len;
@@ -345,6 +350,8 @@ octet LireTrameLCD(octet type);
 void EcrireTrameLCD(octet type,char trame);
 void confLCD(t_VirtualPort *DataPort,t_VirtualPort *ControlePort);
 void printIntLCD(int val);
+void printUnsignedIntLCD(unsigned int val);
+void printLongLCD(long val);
 void clearLCD();
 void gotoLCD(octet ligne,octet pos);
 void printLCD(char* text);

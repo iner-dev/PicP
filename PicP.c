@@ -659,9 +659,12 @@ t_port* KeyPad_port;
 
 
 void confKeyPad(t_port *port){
+    #ifdef Virtual_Port_module
     KeyPad_mode = 0;
+    #endif
     KeyPad_port = port;
 }
+
 #ifdef Virtual_Port_module
 void confKeyPadVP(t_VirtualPort *port){
     KeyPad_mode = 1;
@@ -780,7 +783,6 @@ octet keyBitmapToIntPG(t_key_bitmap val){
 void initSequance(t_sequance *seq){
     seq->len=0;
     seq->pos=0;
-    seq->tab[0]=0;
 }
 
 void addSequanceStep(t_sequance *seq,t_Step Step){
@@ -865,6 +867,50 @@ void printIntLCD(int val){
         EcrireTrameLCD(LCD_DATA,(char)(chifre+48));
         val = 10*(val%1000);
         chifre = (val/1000);
+    }
+}
+
+void printUnsignedIntLCD(unsigned int val){
+    octet chifre,decimales=1 ;
+    if(val>0){
+        decimales = 4;
+        while(val<1000){
+            val = val*10;
+            --decimales;
+        }
+        if(val>=10000){
+            EcrireTrameLCD(LCD_DATA,(char)(val/10000+48));
+        }
+    }
+    chifre = (val/1000)%10;
+    for(octet i =0;i<decimales;i++){
+        EcrireTrameLCD(LCD_DATA,(char)(chifre+48));
+        val = 10*(val%1000);
+        chifre = (val/1000);
+    }
+}
+
+void printLongLCD(long val){
+    octet chifre,decimales=1 ;
+    if(val<0) {
+        EcrireTrameLCD(LCD_DATA,'-');
+        val = -val;
+    }
+    if(val>0){
+        decimales = 9;
+        while(val<100000000){
+            val = val*10;
+            --decimales;
+        }
+        if(val>=1000000000){
+            EcrireTrameLCD(LCD_DATA,(char)(val/10000+48));
+        }
+    }
+    chifre = (val/100000000)%10;
+    for(octet i =0;i<decimales;i++){
+        EcrireTrameLCD(LCD_DATA,(char)(chifre+48));
+        val = 10*(val%100000000);
+        chifre = (val/100000000);
     }
 }
 

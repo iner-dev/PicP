@@ -25,6 +25,7 @@
 //#define Sequancial_module
 //#define Virtual_Port_module
 //#define LCD_module  // uniquement fonctionelle avec des Virtual port
+#define I2C_module
 
 
 
@@ -317,13 +318,11 @@ void confKeyPadVP(t_VirtualPort *port);
 
 #ifdef Sequancial_module
 
-typedef struct {
-    int duree_note_active;
-    int duree_note_residuelle;
-    int PR2;
-} t_Step;
+typedef int t_Step;
 
-#define maxSeqStep 32
+t_Step nullStep = 0;
+
+#define maxSeqStep 16
 typedef struct {
     octet pos;
     octet len;
@@ -359,6 +358,24 @@ void confCurseurLCD(octet DisplayAll,octet CuseurDisplay,octet Blinking);
 void moveLCD(octet typeMove,octet versLaDroite);
 
 #endif
+#endif
+
+#ifdef I2C_module
+
+
+
+void InitMasterI2C();
+
+void startI2C();
+void stopI2C();
+void restartI2C();
+
+void writeI2C(octet data);
+octet readI2C(octet endACK);
+
+void printI2C(octet Slave_adress,octet* dataLst,octet dataLen);
+void askI2C(octet Slave_adress,octet* promptLst,octet promptLen, octet* dataLst,octet dataLen);
+
 #endif
 
 // calcules pr�compilateurs partie Pic+.c

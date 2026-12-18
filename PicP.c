@@ -53,11 +53,11 @@ void addBitsVPort(t_VirtualPort *VPort,t_portID Port,octet startID,signed char l
 }
 
 octet reverse_bits(octet n) {
-    // 1. Échange les blocs de 4 bits (nibbles)
+    // 1. ï¿½change les blocs de 4 bits (nibbles)
     n = ((n >> 4) & 0x0F) | ((n << 4) & 0xF0);
-    // 2. Échange les blocs de 2 bits
+    // 2. ï¿½change les blocs de 2 bits
     n = ((n >> 2) & 0x33) | ((n << 2) & 0xCC);
-    // 3. Échange les bits adjacents
+    // 3. ï¿½change les bits adjacents
     n = ((n >> 1) & 0x55) | ((n << 1) & 0xAA);
     return n;
 }
@@ -620,7 +620,7 @@ void write7seg(int val,unsigned char points){
     }
     #endif
     //sinon mode normal
-    // DIS3 (le plus à droite)
+    // DIS3 (le plus ï¿½ droite)
     
     *port_7seg = byteMerge(convert7seg(val%10),~points,0b00000001);
     *dis_7seg = *dis_7seg&(~mask_dis3_7seg);// set disN a 0
@@ -628,21 +628,21 @@ void write7seg(int val,unsigned char points){
     *dis_7seg = *dis_7seg|mask_dis3_7seg;// set disN a 1
     val= val/10;
     
-    // DIS2 (le plus à droite)
+    // DIS2 (le plus ï¿½ droite)
     *port_7seg = byteMerge(convert7seg((unsigned char)(val%10)),~points>>1,0b00000001);
     *dis_7seg = *dis_7seg&(~mask_dis2_7seg);// set disN a 0
     perte_temps(100);
     *dis_7seg = *dis_7seg|mask_dis2_7seg;// set disN a 1
     val= val/10;
     
-    // DIS1 (le plus à droite)
+    // DIS1 (le plus ï¿½ droite)
     *port_7seg = byteMerge(convert7seg((unsigned char)(val%10)),~points>>2,0b00000001);
     *dis_7seg = *dis_7seg&(~mask_dis1_7seg);// set disN a 0
     perte_temps(100);
     *dis_7seg = *dis_7seg|mask_dis1_7seg;// set disN a 1
     val= val/10;
     
-    // DIS0 (le plus à droite)
+    // DIS0 (le plus ï¿½ droite)
     *port_7seg = byteMerge(convert7seg((unsigned char)(val%10)),~points>>3,0b00000001);
     *dis_7seg = *dis_7seg&(~mask_dis0_7seg);// set disN a 0
     perte_temps(100);
@@ -653,7 +653,7 @@ void write7seg(int val,unsigned char points){
 #ifdef KeyPad_module
 #ifdef Virtual_Port_module
 octet KeyPad_mode = 0;
-t_port* KeyPad_VPort;
+t_Vport* KeyPad_VPort;
 #endif
 t_port* KeyPad_port;
 
@@ -783,6 +783,7 @@ octet keyBitmapToIntPG(t_key_bitmap val){
 void initSequance(t_sequance *seq){
     seq->len=0;
     seq->pos=0;
+    seq->tab[0]= nullStep;
 }
 
 void addSequanceStep(t_sequance *seq,t_Step Step){
@@ -952,4 +953,76 @@ void moveLCD(octet typeMove,octet versLaDroite){
 
 
 #endif
+#endif
+
+
+#ifdef I2C_module
+
+void InitMasterI2C(){
+    SSPSTAT = 0x00; // safe préset
+    
+    TRISCbits.RC3 = 1;
+    TRISCbits.RC4 = 1;
+    SSPADD  = 9 // slow mode
+    SSPCON1 = 0x38;
+    SSPCON2 = 0x00;
+    SSPSTAT = 0xC0;
+    
+}
+
+void startI2C(){
+    SSPCON2bits.SEN=1;
+    while(SSPCON2bits.SEN);
+}
+
+void stopI2C(){
+    SSPCON2bits.PEN=1;
+    while(SSPCON2bits.PEN);
+}
+
+void restartI2C(){
+    SSPCON2bits.RSEN=1;
+    while(SSPCON2bits.RSEN);
+}
+
+void writeI2C(octet data){
+    SSPCON2.RCEN = 0;
+    SSPSTATbits.R_W = 1;
+    SSPBUF = data;
+    while(SSPCON2bits.ACKSTAT);
+}
+
+octet readI2C(octet endACK){
+    SSPSTATbits.R_W = 0;
+    SSPCON2.RCEN = 1;
+    while(SSPCON2.RCEN);
+    SSPCON2bits.ACKDT = endACK;
+    SSPCON2bits.ACKEN = 1;
+}
+
+void printI2C(octet Slave_adress,octet* dataLst,octet dataLen){
+    octet i;
+    startI2C();
+    writeI2C(byteMerge(Slave_adress,0,0b00000001));
+    for(i=0;i<dataLen;i++){
+        writeI2C(dataLst[i]);
+    }
+    stopI2C();
+}
+
+void askI2C(octet Slave_adress,octet* promptLst,octet promptLen, octet* dataLst,octet dataLen){
+    octet i;
+    startI2C();
+    writeI2C(byteMerge(Slave_adress,0,0b00000001));
+    for(i=0;i<promptLen;i++){
+        writeI2C(promptLst[i]);
+    }
+    restartI2C();
+    writeI2C(byteMerge(Slave_adress,1,0b00000001));
+    for(i=1;i<dataLen;i++){
+        dataLst[i-1] = readI2C(1);
+    }
+    dataLst[dataLen-1] = readI2C(0);
+    stopI2C();
+}
 #endif
